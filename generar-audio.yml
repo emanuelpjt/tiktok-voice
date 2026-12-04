@@ -1,0 +1,54 @@
+name: Generar audio
+
+on:
+  # Se ejecuta solo cada vez que guardás cambios en guion.txt
+  push:
+    paths:
+      - guion.txt
+  # Y también a mano, desde la pestaña Actions, eligiendo voz y velocidad
+  workflow_dispatch:
+    inputs:
+      voz:
+        description: "Voz"
+        type: choice
+        default: es-AR-TomasNeural
+        options:
+          - es-AR-TomasNeural
+          - es-AR-ElenaNeural
+      velocidad:
+        description: "Velocidad (ej: +0%, +10%, -5%)"
+        type: string
+        default: "+0%"
+
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bajar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar edge-tts
+        run: pip install edge-tts
+
+      - name: Generar audio y subtítulos
+        env:
+          VOZ: ${{ inputs.voz || 'es-AR-TomasNeural' }}
+          VELOCIDAD: ${{ inputs.velocidad || '+0%' }}
+        run: |
+          edge-tts --voice "$VOZ" --rate="$VELOCIDAD" \
+            --file guion.txt \
+            --write-media audio.mp3 \
+            --write-subtitles subtitulos.srt
+
+      - name: Guardar el resultado para descargar
+        uses: actions/upload-artifact@v4
+        with:
+          name: audio
+          path: |
+            audio.mp3
+            subtitulos.srt
